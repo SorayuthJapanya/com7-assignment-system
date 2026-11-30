@@ -29,8 +29,23 @@ function Calendar({
 }) {
   const defaultClassNames = getDefaultClassNames()
 
+  // react-day-picker ค่าเริ่มต้นของ dropdown ปี = ย้อนหลัง 100 ปี ถึงปีปัจจุบันเท่านั้น
+  // (เลือกปีหน้าไม่ได้) → ตั้งค่า default ให้ทุกที่: ย้อนหลัง 5 ปี / ล่วงหน้า 5 ปี
+  // ถ้าผู้เรียกส่ง startMonth/endMonth (หรือ fromYear/toYear แบบเก่า) มาเอง จะใช้ของผู้เรียก
+  const currentYear = new Date().getFullYear()
+  const startMonth =
+    props.startMonth ??
+    (props.fromYear || props.fromMonth
+      ? undefined
+      : new Date(currentYear - 5, 0, 1))
+  const endMonth =
+    props.endMonth ??
+    (props.toYear || props.toMonth ? undefined : new Date(currentYear + 5, 11, 31))
+
   return (
     <DayPicker
+      startMonth={startMonth}
+      endMonth={endMonth}
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
