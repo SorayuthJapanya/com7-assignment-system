@@ -76,6 +76,14 @@ export interface UpdateAssignmentRequest {
   username?: string;
 }
 
+// เว้นว่าง (undefined) = ไม่เปลี่ยนค่าเดิม
+export interface BulkUpdateAssignmentRequest {
+  title?: string;
+  description?: string;
+  reward?: number;
+  deadline?: Date;
+}
+
 export interface SubmissionAssignmentResponse {
   message: string;
   assignment: IAssignment;

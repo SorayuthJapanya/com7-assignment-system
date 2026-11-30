@@ -68,7 +68,6 @@ export default function AddAssignmentForm({
   const descriptionPresets = useLocalPresets("description", authUser?.id);
   const router = useRouter();
 
-  const currentYear = new Date().getFullYear(); // 🎯 คำนวณปีปัจจุบัน (ค.ศ.)
 
   const { mutateAsync: createAssignment } = useCreateAssignment();
 
@@ -287,8 +286,6 @@ export default function AddAssignmentForm({
                                 : undefined
                             }
                             captionLayout="dropdown"
-                            fromYear={currentYear - 5} // ย้อนหลังได้ 5 ปีจากปีปัจจุบัน
-                            toYear={currentYear + 2}   //  เพิ่มตัวเลือกให้เลือกไปข้างหน้าได้อีก 2 ปีจากปีปัจจุบัน
                             defaultMonth={
                               field.value && !isNaN(field.value.getTime())
                                 ? field.value

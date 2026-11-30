@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { IAssignment } from "@/types/assignment";
 import { ChevronDown, Trash2, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -300,6 +301,9 @@ interface AssignmentTableProps {
   onDelete: (id: string) => Promise<void>;
   onEdit: (id: string) => void;
   onDuplicate: (assignment: IAssignment) => void; // 👈 เพิ่มบรรทัดนี้
+  // เลือกหลายรายการเพื่อแก้ไข/ลบพร้อมกัน
+  selectedIds: Set<string>;
+  onSelectedIdsChange: (ids: Set<string>) => void;
 }
 
 export default function AssignmentTable({
@@ -308,7 +312,26 @@ export default function AssignmentTable({
   onDelete,
   onEdit,
   onDuplicate, // 👈 เพิ่มบรรทัดนี้
+  selectedIds,
+  onSelectedIdsChange,
 }: AssignmentTableProps) {
+  const selectedOnPage = assignments.filter((a) => selectedIds.has(a.id)).length;
+  const allSelected = assignments.length > 0 && selectedOnPage === assignments.length;
+  const someSelected = selectedOnPage > 0 && !allSelected;
+
+  const toggleAll = (checked: boolean) => {
+    const next = new Set(selectedIds);
+    assignments.forEach((a) => (checked ? next.add(a.id) : next.delete(a.id)));
+    onSelectedIdsChange(next);
+  };
+
+  const toggleOne = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    onSelectedIdsChange(next);
+  };
+
   const handleDelete = async (id: string, title: string) => {
     const result = await Swal.fire({
       title: "ลบ Assignment?",
@@ -330,6 +353,13 @@ export default function AssignmentTable({
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40">
+            <TableHead className="w-10 text-center">
+              <Checkbox
+                aria-label="Select all assignments on this page"
+                checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                onCheckedChange={(v) => toggleAll(v === true)}
+              />
+            </TableHead>
             <TableHead className="w-10 text-center">No.</TableHead>
             <TableHead>Title</TableHead>
             <TableHead>Type</TableHead>
@@ -343,12 +373,25 @@ export default function AssignmentTable({
         <TableBody>
           {assignments.map((assignment, index) => {
             const status = (assignment.status ?? "Pending") as AssignmentStatus;
+            const isSelected = selectedIds.has(assignment.id);
             return (
               <TableRow
                 key={assignment.id}
                 className="cursor-pointer"
+                data-state={isSelected ? "selected" : undefined}
                 onDoubleClick={() => handleShowDetail(assignment, onDuplicate)}
               >
+                <TableCell
+                  className="text-center"
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                >
+                  <Checkbox
+                    aria-label={`Select ${assignment.title} (${assignment.assignTo ?? ""})`}
+                    checked={isSelected}
+                    onCheckedChange={(v) => toggleOne(assignment.id, v === true)}
+                  />
+                </TableCell>
                 <TableCell className="text-center text-muted-foreground text-sm font-medium">
                   {index + 1}
                 </TableCell>

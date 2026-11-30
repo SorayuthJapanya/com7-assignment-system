@@ -7,6 +7,7 @@ import {
   ReviewAssignmentRequest,
   SubmissionAssignmentResponse,
   UpdateAssignmentRequest,
+  BulkUpdateAssignmentRequest,
 } from "@/types/assignment";
 
 export const getAssignments = async ({
@@ -106,5 +107,20 @@ export const rebuildAssignment = async (
   deadline: Date,
 ): Promise<{ message: string }> => {
   const response = await axiosInstance.post(`/api/assignment/${id}/rebuild`, { deadline });
+  return response.data;
+};
+
+export const bulkUpdateAssignments = async (
+  ids: string[],
+  data: BulkUpdateAssignmentRequest,
+): Promise<{ message: string; count: number }> => {
+  const response = await axiosInstance.put("/api/assignment/bulk", { ids, ...data });
+  return response.data;
+};
+
+export const bulkDeleteAssignments = async (
+  ids: string[],
+): Promise<{ message: string; count: number }> => {
+  const response = await axiosInstance.delete("/api/assignment/bulk", { data: { ids } });
   return response.data;
 };
