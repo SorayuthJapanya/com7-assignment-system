@@ -7,6 +7,8 @@ import {
   reviewAssignment,
   submissionAssignment,
   updateAssignment,
+  bulkUpdateAssignments,
+  bulkDeleteAssignments,
 } from "@/services/assignment-services";
 import { AxiosErrorResponse } from "@/types";
 import {
@@ -16,6 +18,7 @@ import {
   IFilteredAssignment,
   ReviewAssignmentRequest,
   UpdateAssignmentRequest,
+  BulkUpdateAssignmentRequest,
 } from "@/types/assignment";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
@@ -260,6 +263,60 @@ export const useRebuildAssignment = () => {
         text: error?.response?.data?.error || "Something went wrong",
         timer: 2000,
         showConfirmButton: false,
+      });
+    },
+  });
+};
+
+export const useBulkUpdateAssignments = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { message: string; count: number },
+    AxiosError<AxiosErrorResponse>,
+    { ids: string[]; data: BulkUpdateAssignmentRequest }
+  >({
+    mutationFn: ({ ids, data }) => bulkUpdateAssignments(ids, data),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["assignment"] });
+      Swal.fire({
+        icon: "success",
+        title: res.message || "Assignments updated successfully",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    },
+    onError: (error) => {
+      Swal.fire({
+        icon: "error",
+        title: "Bulk update failed",
+        text: error?.response?.data?.error || "Something went wrong",
+      });
+    },
+  });
+};
+
+export const useBulkDeleteAssignments = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    { message: string; count: number },
+    AxiosError<AxiosErrorResponse>,
+    { ids: string[] }
+  >({
+    mutationFn: ({ ids }) => bulkDeleteAssignments(ids),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["assignment"] });
+      Swal.fire({
+        icon: "success",
+        title: res.message || "Assignments deleted successfully",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    },
+    onError: (error) => {
+      Swal.fire({
+        icon: "error",
+        title: "Bulk delete failed",
+        text: error?.response?.data?.error || "Something went wrong",
       });
     },
   });
