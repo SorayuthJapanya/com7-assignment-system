@@ -1,6 +1,7 @@
 import { isAuthorize } from "@/lib/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getScoreCycleStart, isClosedPeriod } from "@/lib/score-cycle";
 import type {
   AdminDashboardResponse,
   UserAssignmentStatus,
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const requestedAt = new Date();
     const { searchParams } = new URL(request.url);
 
     const yearParam = searchParams.get("year");
@@ -276,6 +278,9 @@ export async function GET(request: NextRequest) {
     `;
 
     /* 📌 คำนวณ userScoreSummaryData ปลอดภัยด้วย Parameterized query */
+    // ช่วงที่จบไปแล้วแสดงคะแนนจริงของช่วงนั้น นอกนั้นนับเฉพาะคะแนนหลังวันรีเซ็ต (เหมือน Leaderboard)
+    const closedPeriod = isClosedPeriod(endDate, requestedAt);
+    const cycleStart = await getScoreCycleStart();
     const userScoreSummaryData = startDate && endDate
       ? await prisma.$queryRaw<(UserScoreSummary & { role?: string })[]>`
           SELECT 
@@ -288,6 +293,10 @@ export async function GET(request: NextRequest) {
           LEFT JOIN "Score" s ON u.id = s."recipient_id"
             AND s."createdAt" >= ${startDate}
             AND s."createdAt" <= ${endDate}
+            AND (${closedPeriod}::boolean OR (
+              (u."resetAt" IS NULL OR s."createdAt" > u."resetAt")
+              AND (${cycleStart}::timestamp IS NULL OR s."createdAt" > ${cycleStart}::timestamp)
+            ))
           WHERE u.role NOT IN ('SUPER_ADMIN', 'INTERN')
             AND u."isHidden" = false
           GROUP BY u.id, u.username, u.nickname, u.role
@@ -302,6 +311,8 @@ export async function GET(request: NextRequest) {
             COUNT(s.id) as "assignmentCount"
           FROM "User" u
           LEFT JOIN "Score" s ON u.id = s."recipient_id"
+            AND (u."resetAt" IS NULL OR s."createdAt" > u."resetAt")
+            AND (${cycleStart}::timestamp IS NULL OR s."createdAt" > ${cycleStart}::timestamp)
           WHERE u.role NOT IN ('SUPER_ADMIN', 'INTERN')
             AND u."isHidden" = false
           GROUP BY u.id, u.username, u.nickname, u.role

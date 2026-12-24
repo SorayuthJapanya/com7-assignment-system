@@ -1,5 +1,6 @@
 import { isAuthorize } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
+import { getScoreCycleStart } from "@/lib/score-cycle";
 import { NextRequest, NextResponse } from "next/server";
 import { REDEEM_REVIEWER_LIST, getNegativePointsCycleStart } from "@/lib/score-constants";
 
@@ -26,6 +27,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get("limit") || "5");
 
+    const cycleStart = await getScoreCycleStart();
+
     const rawScores = await prisma.$queryRaw<AdminLeaderboardRow[]>`
       SELECT
         u.id as "userId",
@@ -35,6 +38,8 @@ export async function GET(request: NextRequest) {
         COUNT(s.id) as "assignmentCount"
       FROM "User" u
       LEFT JOIN "Score" s ON u.id = s."recipient_id"
+        AND (u."resetAt" IS NULL OR s."createdAt" > u."resetAt")
+        AND (${cycleStart}::timestamp IS NULL OR s."createdAt" > ${cycleStart}::timestamp)
       WHERE u."isHidden" = false
         AND u.role NOT IN ('SUPER_ADMIN', 'INTERN')
       GROUP BY u.id, u.username, u.nickname

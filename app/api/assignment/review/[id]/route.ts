@@ -1,4 +1,5 @@
 import { isAuthorize } from "@/lib/middleware";
+import { getScoreCycleStart } from "@/lib/score-cycle";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getBonusCycleStart, getRacingBucketIndex } from "@/lib/bonus-cycle";
@@ -74,6 +75,7 @@ async function maybeAwardRecordBonus(
   if (alreadyAwarded) return null;
 
   const cycleStart = await getBonusCycleStart();
+  const scoreCycleStart = await getScoreCycleStart();
   const now = new Date();
 
   const rivals = await prisma.assignment.findMany({
@@ -82,6 +84,8 @@ async function maybeAwardRecordBonus(
       deadline: { gte: cycleStart, lte: now },
       user: { role: "STAFF" },
       id: { not: assignment.id },
+      // approved before the yearly reset => belongs to the previous cycle
+      ...(scoreCycleStart ? { updatedAt: { gt: scoreCycleStart } } : {}),
     },
     select: { deadline: true, submitAt: true },
   });
@@ -138,6 +142,7 @@ async function maybeApplyLatePenalty(
   if (alreadyApplied) return null;
 
   const cycleStart = await getBonusCycleStart();
+  const scoreCycleStart = await getScoreCycleStart();
   const now = new Date();
 
   const rivals = await prisma.assignment.findMany({
@@ -146,6 +151,8 @@ async function maybeApplyLatePenalty(
       deadline: { gte: cycleStart, lte: now },
       user: { role: "STAFF" },
       id: { not: assignment.id },
+      // approved before the yearly reset => belongs to the previous cycle
+      ...(scoreCycleStart ? { updatedAt: { gt: scoreCycleStart } } : {}),
     },
     select: { deadline: true, submitAt: true },
   });

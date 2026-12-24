@@ -12,6 +12,7 @@ import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 import UserTable from "@/components/table/user-table";
 import AddUserDialog from "@/components/dialog/add-user";
+import ResetAllScores from "@/components/dialog/reset-all-scores";
 
 export default function UserManagementPage() {
   const [search, setSearch] = useState<string>("");
@@ -50,6 +51,8 @@ export default function UserManagementPage() {
           </Button>
         </div>
       </div>
+
+      <ResetAllScores />
 
       <UserTable search={search} />
 

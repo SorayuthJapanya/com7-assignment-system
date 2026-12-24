@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { NewAssignmentTemplate } from "@/template/new-assignment-template";
 import { format } from "date-fns";
 import { getRacingBucketIndex } from "@/lib/bonus-cycle";
+import { getUserScoreCutoff } from "@/lib/score-cycle";
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,17 +50,12 @@ export async function GET(request: NextRequest) {
     }
 
     // Add userId filter
+    // A score reset never hides work: unfinished assignments must stay visible.
+    // `countsTowardScore` below tells the dashboard which ones belong to the current cycle.
+    let scoreCutoff: Date | null = null;
     if (userId && myAssignments) {
       where.userId = userId;
-
-      // Filter assignments created after resetAt (if user has been reset)
-      const currentUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { resetAt: true },
-      });
-      if (currentUser?.resetAt) {
-        where.createdAt = { gt: currentUser.resetAt };
-      }
+      scoreCutoff = await getUserScoreCutoff(userId);
     }
 
     // Role-based filtering: ADMINs only see assignments they created
@@ -198,6 +194,8 @@ export async function GET(request: NextRequest) {
         ...a,
         bucket,
         hasRecordBonus: recordBonusIds.has(a.id),
+        // updatedAt = เวลาที่อนุมัติ (ใช้หลักเดียวกับ Mission Quest)
+        countsTowardScore: !scoreCutoff || a.updatedAt > scoreCutoff,
       };
     });
 

@@ -168,6 +168,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the app.
 | Method | Path | Description |
 |---|---|---|
 | DELETE | `/api/score/reset/[userId]` | Reset all scores for a user (Super Admin) |
+| GET/POST | `/api/score/reset-all` | Last yearly reset / start a new score cycle for everyone (Super Admin) |
 
 ### Upload
 | Method | Path | Description |

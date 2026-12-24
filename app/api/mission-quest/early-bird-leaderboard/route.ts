@@ -8,12 +8,16 @@ import {
   getFullBucketIndex,
 } from "@/lib/bonus-cycle";
 import { BONUS_BUCKETS } from "@/lib/bonus-buckets";
+import { getScoreCycleStart } from "@/lib/score-cycle";
 
 // ── ย้ายมาจาก mission-quest/route.ts (getBonusLeaderboard) แบบคำต่อคำ ──
 // Logic: แต่ละ bucket มี "แชมป์" ได้แค่ 1 คน (คนที่ทำได้ดีที่สุดใน bucket นั้น)
 // bonusEarned/totalPoints มาจาก Score จริงในรอบ (ตัดคะแนน Mission Quest ออก)
 async function getBonusLeaderboard(cycleStart: Date, now: Date): Promise<any[]> {
   try {
+    // งานที่อนุมัติไปก่อนรีเซ็ตประจำปี แต่ deadline อยู่หลังรีเซ็ต ต้องไม่ติดมาในรอบใหม่
+    const scoreCycleStart = await getScoreCycleStart();
+
     const approvedAssignments = (
       await prisma.assignment.findMany({
         where: {
@@ -23,6 +27,7 @@ async function getBonusLeaderboard(cycleStart: Date, now: Date): Promise<any[]> 
             { submitAt: { gte: cycleStart } },
           ],
           user: { role: "STAFF" },
+          ...(scoreCycleStart ? { updatedAt: { gt: scoreCycleStart } } : {}),
         },
         include: {
           user: { select: { id: true, nickname: true, username: true } },
