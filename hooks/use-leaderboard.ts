@@ -1,6 +1,6 @@
 import { getAdminLeaderboard, getPublicLeaderboard } from "@/services/leaderboard-services";
 import { LeaderboardResponse } from "@/types/level";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, UseQueryOptions } from "@tanstack/react-query";
 
 /* กำหนด type สำหรับ params เพิ่มการรองรับ excludeRole */
 interface LeaderboardParams {
@@ -17,9 +17,13 @@ export const useAdminLeaderboard = (params?: LeaderboardParams) => {
   });
 };
 
-export const usePublicLeaderboard = (params?: LeaderboardParams) => {
+export const usePublicLeaderboard = (
+  params?: LeaderboardParams,
+  options?: Pick<UseQueryOptions<LeaderboardResponse>, "refetchInterval" | "placeholderData">,
+) => {
   return useQuery<LeaderboardResponse>({
     queryKey: ["public-leaderboard", params],
     queryFn: () => getPublicLeaderboard(params),
+    ...options,
   });
 };

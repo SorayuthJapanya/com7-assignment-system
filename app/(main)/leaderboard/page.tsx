@@ -2,12 +2,15 @@
 
 import { usePublicLeaderboard } from "@/hooks/use-leaderboard";
 import { useAuth } from "@/contexts/auth-context";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Trophy, Star } from "lucide-react";
 import LeaderboardFilters from "@/components/leaderboard/leaderboard-filters";
 import LeaderboardTable from "@/components/leaderboard/leaderboard-table";
 import LeaderboardSkeleton from "@/components/leaderboard/leaderboard-skeleton";
-import LeaderboardPodium from "@/components/leaderboard/leaderboard-podium";
+import SkyLeaderboard from "@/components/leaderboard/sky/sky-leaderboard";
+
+const REFRESH_MS = 60_000;
 
 export default function LeaderboardPage() {
   const { user } = useAuth();
@@ -19,7 +22,11 @@ export default function LeaderboardPage() {
       ? { year: parseInt(yearFilter), month: parseInt(monthFilter), limit: 50 }
       : { limit: 50 };
 
-  const { data, isLoading } = usePublicLeaderboard(params);
+  const { data, isLoading, isPlaceholderData } = usePublicLeaderboard(params, {
+    refetchInterval: REFRESH_MS,
+    // Keep the current ranking on screen while a new period loads, so islands glide to their new places.
+    placeholderData: keepPreviousData,
+  });
 
   const handleReset = () => {
     setYearFilter("all");
@@ -27,12 +34,16 @@ export default function LeaderboardPage() {
   };
 
   /* กรองข้อมูลไม่ให้แสดงผู้ใช้งานที่มีบทบาทเป็น INTERN */
-  const entries = (data?.leaderboard ?? []).filter((entry: any) => {
-    const role = entry?.role || entry?.user?.role;
-    return role !== "INTERN";
-  });
+  const entries = useMemo(
+    () =>
+      (data?.leaderboard ?? []).filter((entry: any) => {
+        const role = entry?.role || entry?.user?.role;
+        return role !== "INTERN";
+      }),
+    [data],
+  );
 
-  const podium = entries.slice(0, 3);
+  const podium = useMemo(() => entries.slice(0, 3), [entries]);
 
   const todayStamp = new Date().toLocaleDateString("th-TH", {
     day: "2-digit",
@@ -71,9 +82,7 @@ export default function LeaderboardPage() {
         </div>
 
         {/* Main Content */}
-        {isLoading ? (
-          <LeaderboardSkeleton />
-        ) : !entries.length ? (
+        {!isLoading && !entries.length ? (
           <div className="bg-white rounded-xl py-20 text-center border border-gray-200">
             <Trophy className="w-9 h-9 mx-auto text-gray-300 mb-3 stroke-[1.25]" />
             <p className="text-sm font-medium text-gray-500">
@@ -82,20 +91,24 @@ export default function LeaderboardPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {podium.length > 0 && <LeaderboardPodium entries={podium} />}
+            <SkyLeaderboard entries={podium} isLoading={isLoading} />
 
-            <div>
-              <div className="flex items-center gap-2 mb-3 px-0.5">
-                <Star className="w-4 h-4 text-gray-400" />
-                <span className="text-[13px] font-semibold text-gray-600">
-                  รายชื่อทั้งหมด
-                </span>
-              </div>
+            {isLoading ? (
+              <LeaderboardSkeleton />
+            ) : (
+              <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
+                <div className="flex items-center gap-2 mb-3 px-0.5">
+                  <Star className="w-4 h-4 text-gray-400" />
+                  <span className="text-[13px] font-semibold text-gray-600">
+                    รายชื่อทั้งหมด
+                  </span>
+                </div>
 
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <LeaderboardTable entries={entries} currentUserId={user?.id} />
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <LeaderboardTable entries={entries} currentUserId={user?.id} />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </div>

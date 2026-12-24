@@ -17,7 +17,7 @@ A modern, full-stack assignment management system built with Next.js, TypeScript
 
 ### Leaderboard
 - All-time and per-month/year leaderboard rankings
-- Animated top-3 podium display with rank-based visual styles
+- Animated floating-island sky scene for the top 3, driven by live leaderboard data
 - Period filtering (Super Admin only)
 - Score displayed as a completion percentage
 
@@ -217,7 +217,7 @@ npx prisma migrate    # Run migrations
 │   ├── dashboard/               # Profile card, leaderboard widget, KPI grid
 │   ├── dialog/                  # Rebuild, review, and other action dialogs
 │   ├── form/                    # Assignment and user forms
-│   ├── leaderboard/             # Podium card, table, filters, skeleton
+│   ├── leaderboard/             # Top-3 sky scene (sky/), table, filters, skeleton
 │   ├── level-management/        # Level table, form, dialogs, utils
 │   ├── shared/                  # LevelBadge and other shared UI
 │   ├── table/                   # Reusable table components
