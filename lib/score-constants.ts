@@ -8,7 +8,7 @@ export const REDEEM_REVIEWERS = {
 
 export const REDEEM_REVIEWER_LIST = Object.values(REDEEM_REVIEWERS);
 
-const NEGATIVE_CYCLE_KEY = "negative_points_cycle_start";
+export const NEGATIVE_CYCLE_KEY = "negative_points_cycle_start";
 
 // ค่า default: เริ่มนับตั้งแต่วันนี้ (วันที่ deploy ฟีเจอร์นี้)
 export const DEFAULT_NEGATIVE_CYCLE_START = new Date(2026, 7, 5, 0, 0, 0, 0); // 5 ส.ค. 2026

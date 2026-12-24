@@ -49,6 +49,14 @@ export function isBangkokWeekday(date: Date): boolean {
   return day !== 0 && day !== 6;
 }
 
+/**
+ * หา index ของ level จากคะแนนรวม (levels ต้องเรียง minScore จากน้อยไปมาก)
+ * คะแนนต่ำกว่า level แรก (เช่น 0 หลังรีเซ็ต) => level แรก, สูงกว่าทุก level => level สูงสุด
+ */
+export function resolveLevelIdx(levels: { minScore: number }[], totalScore: number): number {
+  return Math.max(0, levels.filter((l) => totalScore >= l.minScore).length - 1);
+}
+
 export function clampStart(date: Date): Date {
   return date > MISSION_TRACKING_START ? date : MISSION_TRACKING_START;
 }

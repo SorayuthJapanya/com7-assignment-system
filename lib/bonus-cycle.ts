@@ -6,8 +6,8 @@ export { BONUS_BUCKETS } from "@/lib/bonus-buckets";
 // existing `import { BONUS_BUCKETS } from "@/lib/bonus-cycle"` call sites
 // (e.g. route.ts) keep working unchanged.
 
-const BONUS_CYCLE_KEY = "bonus_leaderboard_cycle_start";
-const BONUS_RANK_SNAPSHOT_KEY = "bonus_leaderboard_rank_snapshot";
+export const BONUS_CYCLE_KEY = "bonus_leaderboard_cycle_start";
+export const BONUS_RANK_SNAPSHOT_KEY = "bonus_leaderboard_rank_snapshot";
 
 //  ตั้งค่าวันเริ่มต้นเป็น 1 สิงหาคม 2026 (ปี 2026, เดือน 7 คือ ส.ค., วันที่ 1)
 export const DEFAULT_CYCLE_START = new Date(2026, 7, 1, 0, 0, 0, 0);

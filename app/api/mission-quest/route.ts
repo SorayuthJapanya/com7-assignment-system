@@ -13,7 +13,9 @@ import {
   RESETTABLE_MISSION_IDS,
   clampStart,
   getConsistencyProStreak,
+  resolveLevelIdx,
 } from "@/lib/mission-shared";
+import { getUserTotalScore } from "@/lib/score-cycle";
 
 function pct(current: number, target: number) {
   return target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
@@ -34,16 +36,12 @@ async function safeGetConsistencyStreak(
 }
 
 async function getLevelUpWindowState(userId: string, now: Date) {
-  const [levels, agg] = await Promise.all([
+  const [levels, totalScore] = await Promise.all([
     prisma.level.findMany({ orderBy: { minScore: "asc" } }),
-    prisma.score.aggregate({ where: { recipient_id: userId }, _sum: { score: true } }),
+    getUserTotalScore(userId),
   ]);
 
-  const totalScore = Math.max(0, agg._sum.score ?? 0);
-  const currentIdx = levels.length > 0
-    ? levels.findIndex((l) => totalScore >= l.minScore && totalScore <= l.maxScore)
-    : 0;
-  const safeCurrentIdx = currentIdx < 0 ? Math.max(0, levels.length - 1) : currentIdx;
+  const safeCurrentIdx = resolveLevelIdx(levels, totalScore);
 
   let win = await prisma.missionWindow.findUnique({
     where: { userId_missionId: { userId, missionId: "level-up" } },

@@ -50,6 +50,7 @@ interface Assignment {
   feedback?: string;
   reward: number;
   finalScore?: number | null;
+  countsTowardScore?: boolean;
   assignTo?: string;
   createdBy?: string;
 }
@@ -1098,6 +1099,11 @@ function RankMovementChart({ board, myUserId, currentRank }: {
   );
 }
 
+// งานที่อนุมัติไปก่อนรีเซ็ตคะแนนไม่นับเป็น XP ของปีนี้ ส่วนกราฟของปีที่จบไปแล้วแสดงตามจริง
+function earnsScore(a: Assignment, deadline: Date): boolean {
+  return a.countsTowardScore !== false || deadline.getFullYear() < new Date().getFullYear();
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function UserDashboard({ year = null, month = null }: UserDashboardProps) {
@@ -1239,8 +1245,10 @@ export default function UserDashboard({ year = null, month = null }: UserDashboa
         potentialScore += a.reward || 0;
         if (a._display === "Completed") {
           completedCount += 1;
-          completedScore += (a.finalScore !== undefined && a.finalScore !== null)
-            ? a.finalScore : (a.reward || 0);
+          if (earnsScore(a, d)) {
+            completedScore += (a.finalScore !== undefined && a.finalScore !== null)
+              ? a.finalScore : (a.reward || 0);
+          }
         }
       }
     });
@@ -1271,7 +1279,7 @@ export default function UserDashboard({ year = null, month = null }: UserDashboa
         monthlyStats[monthIdx].totalAssignments += 1;
         monthlyStats[monthIdx].potential += a.reward || 0;
 
-        if (a._display === "Completed" && a.reward) {
+        if (a._display === "Completed" && a.reward && earnsScore(a, d)) {
           monthlyStats[monthIdx].score += (a.finalScore !== undefined && a.finalScore !== null)
             ? a.finalScore
             : (a.reward || 0);

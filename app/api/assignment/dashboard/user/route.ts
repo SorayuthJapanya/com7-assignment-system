@@ -1,6 +1,7 @@
 import { isAuthorize } from "@/lib/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getUserScoreCutoff } from "@/lib/score-cycle";
 import type {
   UserDashboardResponse,
   UserMonthlyTrend,
@@ -55,12 +56,8 @@ export async function GET(request: NextRequest) {
       endDate = new Date(year, 11, 31, 23, 59, 59, 999);
     }
 
-    // Fetch user's resetAt
-    const currentUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { resetAt: true },
-    });
-    const resetAt = currentUser?.resetAt ?? null;
+    // Start of the user's current score cycle (individual or yearly reset, whichever is later)
+    const resetAt = await getUserScoreCutoff(userId);
 
     // Reusable createdAt filter combining date range + resetAt
     const createdAtFilter = {

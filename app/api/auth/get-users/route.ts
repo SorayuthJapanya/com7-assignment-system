@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isAuthorize } from "@/lib/middleware";
+import { getScoreCycleStart, resolveScoreCutoff } from "@/lib/score-cycle";
 
 export async function GET(request: NextRequest) {
   try {
@@ -57,12 +58,17 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const data = users.map(({ scores, resetAt, ...user }) => ({
-      ...user,
-      totalScore: scores
-        .filter((s) => !resetAt || s.createdAt > resetAt)
-        .reduce((sum, s) => sum + s.score, 0),
-    }));
+    const cycleStart = await getScoreCycleStart();
+
+    const data = users.map(({ scores, resetAt, ...user }) => {
+      const cutoff = resolveScoreCutoff(resetAt, cycleStart);
+      return {
+        ...user,
+        totalScore: scores
+          .filter((s) => !cutoff || s.createdAt > cutoff)
+          .reduce((sum, s) => sum + s.score, 0),
+      };
+    });
 
     return NextResponse.json({ data });
   } catch (error) {

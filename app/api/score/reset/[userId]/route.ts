@@ -1,6 +1,6 @@
 import { isAuthorize } from "@/lib/middleware";
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { resetUserScoreCycle } from "@/lib/score-cycle";
 
 export async function DELETE(
   request: NextRequest,
@@ -27,10 +27,7 @@ export async function DELETE(
 
     const { userId } = await params;
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { resetAt: new Date() },
-    });
+    await resetUserScoreCycle(userId);
 
     return NextResponse.json({ message: "Score reset successfully" });
   } catch (error) {

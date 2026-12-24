@@ -1,7 +1,14 @@
 import { isAuthorize } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
-import { REDEEM_REVIEWERS, REDEEM_REVIEWER_LIST, getNegativePointsCycleStart } from "@/lib/score-constants";
+import {
+  DEFAULT_NEGATIVE_CYCLE_START,
+  REDEEM_REVIEWERS,
+  REDEEM_REVIEWER_LIST,
+  getNegativePointsCycleStart,
+} from "@/lib/score-constants";
+import { getScoreCycleStart, isClosedPeriod } from "@/lib/score-cycle";
+
 interface LeaderboardRow {
   userId: string;
   username: string;
@@ -48,6 +55,15 @@ export async function GET(request: NextRequest) {
       ? `AND a."createdAt" >= '${startDate}' AND a."createdAt" <= '${endDate}'`
       : "";
 
+    // เดือนที่จบไปแล้วแสดงคะแนนจริงของเดือนนั้น นอกนั้นนับเฉพาะหลังวันรีเซ็ต (รายคนหรือประจำปี แล้วแต่ว่าอันไหนใหม่กว่า)
+    const closedPeriod = isClosedPeriod(endDate ? new Date(endDate) : null, new Date());
+    const cycleStart = await getScoreCycleStart();
+    const cycleStartSql = cycleStart ? `'${cycleStart.toISOString()}'::timestamp` : "NULL::timestamp";
+    const afterReset = (createdAt: string) =>
+      closedPeriod
+        ? "TRUE"
+        : `${createdAt} > COALESCE(GREATEST(ur."resetAt", ${cycleStartSql}), '-infinity'::timestamp)`;
+
     // ===== Query หลัก: totalScore คำนวณแบบเดิมทุกประการ ไม่เปลี่ยน =====
     const rawScores = await prisma.$queryRawUnsafe<LeaderboardRow[]>(`
       SELECT
@@ -66,7 +82,7 @@ export async function GET(request: NextRequest) {
           SUM(s.score) as "totalScore"
         FROM "Score" s
         JOIN "User" ur ON ur.id = s."recipient_id"
-        WHERE (ur."resetAt" IS NULL OR s."createdAt" > ur."resetAt")
+        WHERE ${afterReset('s."createdAt"')}
         ${scoreDateFilter}
         GROUP BY s."recipient_id"
       ) sc ON u.id = sc."recipient_id"
@@ -76,7 +92,7 @@ export async function GET(request: NextRequest) {
           COUNT(*) as "assignmentCount"
         FROM "Assignment" a
         JOIN "User" ur ON ur.id = a."userId"
-        WHERE (ur."resetAt" IS NULL OR a."createdAt" > ur."resetAt")
+        WHERE ${afterReset('a."createdAt"')}
         ${assignmentDateFilter ? assignmentDateFilter.replace("WHERE", "AND") : ""}
         GROUP BY a."userId"
       ) ac ON u.id = ac."userId"
@@ -88,7 +104,7 @@ export async function GET(request: NextRequest) {
         FROM "Assignment" a
         JOIN "User" ur ON ur.id = a."userId"
         WHERE a."submitAt" > a."deadline" AND a."submitAt" > a."createdAt"
-          AND (ur."resetAt" IS NULL OR a."createdAt" > ur."resetAt")
+          AND ${afterReset('a."createdAt"')}
         ${lateDateFilter}
         GROUP BY a."userId"
       ) late ON u.id = late."userId"
@@ -101,7 +117,7 @@ export async function GET(request: NextRequest) {
         WHERE s.score < 0
           AND s."reviewer" = 'Overdue Deduction'
           AND s."assignment_title" = 'Redeem overdue minutes'
-          AND (ur."resetAt" IS NULL OR s."createdAt" > ur."resetAt")
+          AND ${afterReset('s."createdAt"')}
         GROUP BY s."recipient_id"
       ) deduction ON u.id = deduction."recipient_id"
       WHERE u.role != 'SUPER_ADMIN' AND u.role != 'INTERN' AND u."isHidden" = false
@@ -109,7 +125,9 @@ export async function GET(request: NextRequest) {
     `);
 
     // ===== negativePoints: penalty ดิบ (ตั้งแต่ cycle start) ลบด้วยที่เคยแลกไปแล้ว =====
-    const negativeCycleStart = await getNegativePointsCycleStart();
+    const negativeCycleStart = closedPeriod
+      ? DEFAULT_NEGATIVE_CYCLE_START
+      : await getNegativePointsCycleStart();
 
     const negativeCreatedAtFilter: { gte: Date; lte?: Date } = { gte: negativeCycleStart };
     if (startDate && endDate) {

@@ -1,5 +1,6 @@
 import { isAuthorize } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
+import { getUserScoreCutoff } from "@/lib/score-cycle";
 import { NextRequest, NextResponse } from "next/server";
 import {
   REDEEM_REVIEWERS,
@@ -8,13 +9,10 @@ import {
 } from "@/lib/score-constants";
 
 async function computeRedeemData(userId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { resetAt: true },
-  });
+  const cutoff = await getUserScoreCutoff(userId);
 
-  const scoreFilter = user?.resetAt
-    ? { recipient_id: userId, createdAt: { gt: user.resetAt } }
+  const scoreFilter = cutoff
+    ? { recipient_id: userId, createdAt: { gt: cutoff } }
     : { recipient_id: userId };
 
   // 1. totalScore: net ทั้งหมด เหมือนเดิมทุกประการ (ไม่เปลี่ยนพฤติกรรม)
@@ -63,14 +61,12 @@ async function computeRedeemData(userId: string) {
       score: { lt: 0 },
       reviewer: REDEEM_REVIEWERS.OVERDUE_DEDUCTION,
       assignment_title: "Redeem overdue minutes",
-      ...(user?.resetAt ? { createdAt: { gt: user.resetAt } } : {}),
+      ...(cutoff ? { createdAt: { gt: cutoff } } : {}),
     },
   });
 
   const redeemedPoints = Math.abs(redeemedRaw._sum.score ?? 0);
   const redeemedMinutes = redeemedPoints * 5;
-
-  const resetAtParam = user?.resetAt ?? null;
 
   const rawOverdue = await prisma.$queryRaw<{ overdueSeconds: number }[]>`
     SELECT COALESCE(SUM(EXTRACT(EPOCH FROM (a."submitAt" - a."deadline"))), 0) AS "overdueSeconds"
@@ -78,7 +74,7 @@ async function computeRedeemData(userId: string) {
     WHERE a."userId" = ${userId}
       AND a."submitAt" > a."deadline"
       AND a."submitAt" > a."createdAt"
-      AND (${resetAtParam}::timestamp IS NULL OR a."createdAt" > ${resetAtParam}::timestamp)
+      AND (${cutoff}::timestamp IS NULL OR a."createdAt" > ${cutoff}::timestamp)
   `;
 
   const overdueSeconds = Number(rawOverdue[0]?.overdueSeconds ?? 0);

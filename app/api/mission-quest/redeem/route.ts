@@ -10,27 +10,15 @@ import {
   getConsistencyProStreak,
   THREE_DAYS_MS as THREE_DAYS_MS_LOCAL,
   LEVEL_UP_WINDOW_MS as LEVEL_UP_WINDOW_MS_LOCAL,
+  resolveLevelIdx,
 } from "@/lib/mission-shared";
+import { getUserTotalScore } from "@/lib/score-cycle";
 
 type PrismaTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 function lockKeyFor(userId: string, missionId: string): bigint {
   const hash = createHash("sha256").update(`${userId}:${missionId}`).digest();
   return hash.readBigInt64BE(0);
-}
-
-/**
- * หา index ของ level จากคะแนนรวม — ใช้ fallback เดียวกับ GET route
- * (คะแนนไม่อยู่ในช่วงใดเลย => ถือว่าเป็น level สูงสุด)
- * แนะนำให้ย้ายไป lib/mission-shared.ts แล้วให้ GET import ไปใช้ร่วมกัน
- */
-function resolveLevelIdx(
-  levels: { minScore: number; maxScore: number }[],
-  totalScore: number,
-): number {
-  if (levels.length === 0) return 0;
-  const idx = levels.findIndex((l) => totalScore >= l.minScore && totalScore <= l.maxScore);
-  return idx < 0 ? levels.length - 1 : idx;
 }
 
 async function checkMissionCompleted(
@@ -211,9 +199,8 @@ async function checkMissionCompleted(
 
     case "level-up": {
       const levels = await tx.level.findMany({ orderBy: { minScore: "asc" } });
-      const agg = await tx.score.aggregate({ where: { recipient_id: userId }, _sum: { score: true } });
-      // FIX: same total + fallback as GET (Math.max(0,…) and resolveLevelIdx)
-      const totalScore = Math.max(0, agg._sum.score ?? 0);
+      // Same total + level lookup as GET, counted from the current score cycle.
+      const totalScore = await getUserTotalScore(userId, tx);
       const currentIdx = resolveLevelIdx(levels, totalScore);
 
       const win = await tx.missionWindow.findUnique({
@@ -330,8 +317,7 @@ export async function POST(request: NextRequest) {
       // baseline level reflects the real total score (what GET will compute).
       if (missionId === "level-up") {
         const levels = await tx.level.findMany({ orderBy: { minScore: "asc" } });
-        const agg = await tx.score.aggregate({ where: { recipient_id: authUser.id }, _sum: { score: true } });
-        const newIdx = resolveLevelIdx(levels, Math.max(0, agg._sum.score ?? 0));
+        const newIdx = resolveLevelIdx(levels, await getUserTotalScore(authUser.id, tx));
 
         await tx.missionWindow.upsert({
           where: { userId_missionId: { userId: authUser.id, missionId: "level-up" } },
