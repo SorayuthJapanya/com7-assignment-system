@@ -28,7 +28,7 @@ export default function UserManagementPage() {
           subTitle={"Overview and manage all users"}
         />
 
-        <div className="flex items-center justify-center sm:justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 lg:flex-nowrap">
           <InputGroup>
             <InputGroupInput
               placeholder="Search..."
@@ -46,13 +46,13 @@ export default function UserManagementPage() {
             </InputGroupAddon>
           </InputGroup>
 
+          <ResetAllScores />
+
           <Button className="cursor-pointer" onClick={() => setOnAddUser(true)}>
             <Plus /> Add User
           </Button>
         </div>
       </div>
-
-      <ResetAllScores />
 
       <UserTable search={search} />
 

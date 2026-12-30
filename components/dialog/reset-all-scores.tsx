@@ -52,16 +52,14 @@ export default function ResetAllScores() {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-2 rounded-md border bg-card px-4 py-3">
-        <p className="text-sm text-muted-foreground">{lastReset}</p>
-        <Button
-          variant="outline"
-          className="cursor-pointer text-destructive hover:text-destructive"
-          onClick={() => handleOpenChange(true)}
-        >
-          <RotateCcw /> รีเซ็ตคะแนนประจำปี
-        </Button>
-      </div>
+      <Button
+        variant="outline"
+        className="cursor-pointer"
+        title="รีเซ็ตคะแนนประจำปี"
+        onClick={() => handleOpenChange(true)}
+      >
+        <RotateCcw /> Reset Scores
+      </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent>
@@ -69,25 +67,23 @@ export default function ResetAllScores() {
             <DialogHeader>
               <DialogTitle>รีเซ็ตคะแนนของทุกคน?</DialogTitle>
               <DialogDescription>
-                ทุกคนจะเริ่มนับคะแนนใหม่จากเวลาที่กดยืนยัน
+                ทุกคนจะเริ่มนับคะแนนใหม่หลังจากกดยืนยัน
               </DialogDescription>
+              <p className="text-xs text-muted-foreground">{lastReset}</p>
             </DialogHeader>
 
-            <div className="space-y-3 text-sm">
-              <div>
-                <p className="font-medium">กลับเป็น 0</p>
-                <p className="text-muted-foreground">
-                  คะแนนรวม, Level, Negative Points, เวลาส่งช้าสะสม และตาราง Early Bird
-                </p>
-              </div>
-              <div>
-                <p className="font-medium">ยังอยู่เหมือนเดิม</p>
-                <p className="text-muted-foreground">
-                  งานทั้งหมดรวมถึงงานค้าง, ประวัติคะแนน และ Leaderboard ของเดือนเก่า
-                </p>
-              </div>
+            <div className="space-y-3 text-sm text-pretty">
+              <p className="text-muted-foreground">
+                คะแนนรวม, Level, Negative Points, เวลาส่งช้าสะสม และตาราง Early Bird จะ
+                <strong className="block font-semibold text-foreground">กลับไปเป็น 0</strong>
+              </p>
+              <p className="text-muted-foreground">
+                งานทั้งหมดรวมถึงงานค้าง, ประวัติคะแนน และ Leaderboard ของเดือนเก่า จะ
+                <strong className="block font-semibold text-foreground">ยังอยู่เหมือนเดิม</strong>
+              </p>
               <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
-                งานที่อนุมัติหลังจากนี้จะได้คะแนนในรอบใหม่ ควรตรวจงานที่ส่งมาแล้วให้หมดก่อน
+                งานที่อนุมัติหลังจากนี้จะได้คะแนนในรอบใหม่
+                <span className="block">ควรตรวจงานที่ส่งมาแล้วให้หมดก่อน</span>
               </p>
             </div>
 
