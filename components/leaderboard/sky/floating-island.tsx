@@ -1,13 +1,20 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import Art from "./art";
+import Art, { ArtName } from "./art";
 import IslandCharacter from "./island-character";
 import { Island } from "./use-islands";
 import styles from "./sky-leaderboard.module.css";
 
 const SLOTS = [1, 2, 3] as const;
+
+// What grows on each island: picture, left, top and width, measured from the mascot's feet in scene pixels.
+const PROPS: Record<(typeof SLOTS)[number], [ArtName, number, number, number][]> = {
+  1: [["flower-1", -232, -100, 137], ["flower-2", 96, -88, 135]],
+  2: [["flower-3", -180, -107, 104], ["flower-4", 76, -88, 110]],
+  3: [["fence", -126, -81, 61], ["lantern", 108, -125, 91]],
+};
 
 /**
  * Positions its children on a podium place. Horizontal and vertical travel use
@@ -59,6 +66,15 @@ export default function FloatingIsland({ island }: { island: Island }) {
             {SLOTS.map((slot) => (
               <div key={slot} className={styles.land} data-land={slot} data-shown={slot === island.slot || undefined}>
                 <Art name={`island-${slot}`} className={styles.ground} />
+                {PROPS[slot].map(([name, left, top, width]) => (
+                  <span
+                    key={name}
+                    className={name.startsWith("flower") ? cn(styles.prop, styles.sway) : styles.prop}
+                    style={{ "--l": left, "--t": top, "--w": width } as CSSProperties}
+                  >
+                    <Art name={name} className={styles.fill} />
+                  </span>
+                ))}
                 <Art name={`sign-${slot}`} className={styles.sign} />
               </div>
             ))}

@@ -16,6 +16,17 @@ function Blink() {
   );
 }
 
+/** The dragon's eyes, shut in a smile like in the scene picture. */
+function HappyEyes() {
+  return (
+    <svg viewBox="0 0 223 210" className={styles.part}>
+      <ellipse cx="59.5" cy="85.5" rx="8.5" ry="9.5" fill="#b4dac5" />
+      <ellipse cx="120" cy="86" rx="9.5" ry="10" fill="#b6dac4" />
+      <path d="M52 89q7.5-10 15 0M112 89.5q8-10 16 0" fill="none" stroke="#27403f" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const CHARACTERS: Record<Slot, ReactNode> = {
   1: (
     <>
@@ -23,6 +34,7 @@ const CHARACTERS: Record<Slot, ReactNode> = {
       <Art name="mascot-1-cape-r" className={cn(styles.part, styles.capeRight)} />
       <Art name="mascot-1" className={styles.part} />
       <Blink />
+      <Art name="wand" className={styles.wand} />
     </>
   ),
   2: (
@@ -33,9 +45,11 @@ const CHARACTERS: Record<Slot, ReactNode> = {
   ),
   3: (
     <>
-      <Art name="mascot-3-ear-l" className={cn(styles.part, styles.earLeft)} />
-      <Art name="mascot-3-ear-r" className={cn(styles.part, styles.earRight)} />
+      <Art name="mascot-3-wing-l" className={cn(styles.part, styles.wingLeft)} />
+      <Art name="mascot-3-wing-r" className={cn(styles.part, styles.wingRight)} />
+      <Art name="mascot-3-tail" className={cn(styles.part, styles.dragonTail)} />
       <Art name="mascot-3" className={styles.part} />
+      <HappyEyes />
     </>
   ),
 };
@@ -67,8 +81,10 @@ export default function IslandCharacter({ slot }: { slot: Slot }) {
         className={cn(styles.mascot, styles.mascotIn, previous && styles.mascotSwap)}
         data-character={current}
       >
-        <div className={styles.hop}>
-          <div className={styles.breathe}>{CHARACTERS[current]}</div>
+        <div className={styles.cheer} data-cheer>
+          <div className={styles.hop}>
+            <div className={styles.breathe}>{CHARACTERS[current]}</div>
+          </div>
         </div>
       </div>
     </div>

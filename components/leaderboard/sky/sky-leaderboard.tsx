@@ -10,7 +10,7 @@ import FloatingIsland from "./floating-island";
 import PlayerInformation from "./player-information";
 import SkyBackground from "./sky-background";
 import { useIslands } from "./use-islands";
-import { useOnScreen, useParallax, useReducedMotion } from "./use-scene-motion";
+import { useCheer, useOnScreen, useParallax, useReducedMotion } from "./use-scene-motion";
 import styles from "./sky-leaderboard.module.css";
 
 const noto = Noto_Sans_Thai({ subsets: ["latin", "thai"], axes: ["wdth"], display: "swap" });
@@ -31,6 +31,7 @@ export default function SkyLeaderboard({
   const onScreen = useOnScreen(scene);
   const { islands, moving } = useIslands(entries);
   useParallax(scene, !reduced);
+  useCheer(scene, !reduced);
 
   const hasIslands = islands.length > 0;
   useEffect(() => {

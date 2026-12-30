@@ -1,7 +1,8 @@
 /*
  * The scene keeps the footprint of the podium box it replaced (328px tall).
  * Sizes follow the box, not the viewport: the sidebar changes how much room it has.
- * Three scales drive it: --u for islands and mascots, --f for the photo frames
+ * Three scales drive it: --u for islands and mascots (one pixel of the picture they
+ * were drawn from), --f for the photo frames
  * (display size of one pixel of the frame picture) and --c for the cards.
  *
  * Layer order: background, far birds, islands, near birds, particles, players.
@@ -47,16 +48,16 @@
   translate: var(--x) 0;
 
   /* --lift is the gap from the mascot's feet up to its player's card. */
-  --u: 0.27px;
+  --u: 0.234px;
   --c: 0.29px;
   --f: 0.23px;
-  --lift: calc(var(--u) * 176);
+  --lift: 47.5px;
   --plate: 32.5cqw;
 }
 
 .placeX[data-slot="1"] { --x: 50cqw; --y: 206px; --rise: var(--rise-1); --f: 0.265px; z-index: 2; }
-.placeX[data-slot="2"] { --x: 17cqw; --y: 237px; --lift: calc(var(--u) * 150); --rise: var(--rise-2); }
-.placeX[data-slot="3"] { --x: 83cqw; --y: 248px; --lift: calc(var(--u) * 161); --rise: var(--rise-3); }
+.placeX[data-slot="2"] { --x: 17cqw; --y: 237px; --lift: 40.5px; --rise: var(--rise-2); }
+.placeX[data-slot="3"] { --x: 83cqw; --y: 248px; --lift: 43.5px; --rise: var(--rise-3); }
 
 .placeY { width: 0; height: 0; translate: 0 var(--y); }
 .placeX[data-leaving] .placeY { opacity: 0; translate: 0 calc(var(--y) + 70cqh); }
@@ -95,17 +96,27 @@
   transition: opacity 0.9s 0.4s, visibility 0s 1.3s;
 }
 .land[data-shown] { opacity: 1; visibility: visible; transition-delay: 0.4s, 0s; }
-/* Each ground is placed by the point between its mascot's feet; the sign hangs on the front edge. */
+/*
+ * Each ground is placed by the point between its mascot's feet; the sign hangs on the front edge.
+ * The island pictures are flattened a little to match the wide islands of the scene.
+ */
 .ground,
-.sign { position: absolute; display: block; max-width: none; height: auto; }
-.land[data-land="1"] .ground { top: calc(var(--u) * -115); left: calc(var(--u) * -252); width: calc(var(--u) * 486); }
-.land[data-land="2"] .ground { top: calc(var(--u) * -112); left: calc(var(--u) * -216); width: calc(var(--u) * 422); }
-.land[data-land="3"] .ground { top: calc(var(--u) * -130); left: calc(var(--u) * -207); width: calc(var(--u) * 412); }
-.land[data-land="1"] .sign { top: calc(var(--u) * 24); left: calc(var(--u) * -83); width: calc(var(--u) * 166); }
-.land[data-land="2"] .sign { top: calc(var(--u) * 21); left: calc(var(--u) * -74); width: calc(var(--u) * 148); }
-.land[data-land="3"] .sign { top: calc(var(--u) * 19); left: calc(var(--u) * -70); width: calc(var(--u) * 140); }
+.sign,
+.prop { position: absolute; display: block; max-width: none; }
+.sign { height: auto; }
+.land[data-land="1"] .ground { top: calc(var(--u) * -122); left: calc(var(--u) * -271); width: calc(var(--u) * 561); height: calc(var(--u) * 474); }
+.land[data-land="2"] .ground { top: calc(var(--u) * -88); left: calc(var(--u) * -233); width: calc(var(--u) * 451); height: calc(var(--u) * 312); }
+.land[data-land="3"] .ground { top: calc(var(--u) * -102); left: calc(var(--u) * -223); width: calc(var(--u) * 459); height: calc(var(--u) * 310); }
+.land[data-land="1"] .sign { top: calc(var(--u) * 14); left: calc(var(--u) * -109); width: calc(var(--u) * 226); }
+.land[data-land="2"] .sign { top: calc(var(--u) * 15); left: calc(var(--u) * -75); width: calc(var(--u) * 163); }
+.land[data-land="3"] .sign { top: calc(var(--u) * 4); left: calc(var(--u) * -77); width: calc(var(--u) * 162); }
 
-.perch { position: absolute; top: calc(var(--u) * 14); left: calc(var(--u) * -176); }
+.prop { top: calc(var(--u) * var(--t)); left: calc(var(--u) * var(--l)); width: calc(var(--u) * var(--w)); }
+.sway { transform-origin: 50% 100%; animation: sway 3.8s ease-in-out infinite alternate; }
+.sway:nth-of-type(even) { animation-duration: 4.6s; animation-delay: -2.1s; }
+@keyframes sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg); } }
+
+.perch { position: absolute; top: calc(var(--u) * 16); left: calc(var(--u) * -150); }
 
 /* ---------- mascots ---------- */
 
@@ -113,10 +124,12 @@
 
 .mascot { position: absolute; transform-origin: 50% 100%; pointer-events: auto; }
 .mascotOut { pointer-events: none; }
-.mascot[data-character="1"] { bottom: calc(var(--u) * -9); left: calc(var(--u) * -93); width: calc(var(--u) * 192); aspect-ratio: 276 / 273; }
-.mascot[data-character="2"] { bottom: calc(var(--u) * -9); left: calc(var(--u) * -78); width: calc(var(--u) * 140); aspect-ratio: 219 / 248; }
-.mascot[data-character="3"] { bottom: calc(var(--u) * -9); left: calc(var(--u) * -60); width: calc(var(--u) * 134); aspect-ratio: 218 / 277; }
+.mascot[data-character="1"] { bottom: calc(var(--u) * -11); left: calc(var(--u) * -109); width: calc(var(--u) * 221); aspect-ratio: 207 / 205; }
+.mascot[data-character="2"] { bottom: calc(var(--u) * -11); left: calc(var(--u) * -75); width: calc(var(--u) * 150); aspect-ratio: 164 / 186; }
+.mascot[data-character="3"] { bottom: calc(var(--u) * -10); left: calc(var(--u) * -88); width: calc(var(--u) * 192); aspect-ratio: 223 / 210; }
 .mascot::before { content: ""; position: absolute; bottom: 0; left: 18%; width: 62%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(70 104 34 / 0.55), transparent); }
+/* The dragon's tail widens its picture to the right of its feet. */
+.mascot[data-character="3"]::before { left: 14%; width: 50%; }
 .part { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; }
 
 .mascotIn { animation: popIn 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--rise) + 0.85s) backwards; }
@@ -147,12 +160,8 @@
   92% { transform: scale(1.05, 0.94); }
   95% { transform: scale(0.99, 1.01); }
 }
-/* Pointing at a mascot, or at its player's card, makes it cheer. */
-.mascot:hover .hop,
-.scene:has([data-player="1"]:hover) .placeX[data-slot="1"] .hop,
-.scene:has([data-player="2"]:hover) .placeX[data-slot="2"] .hop,
-.scene:has([data-player="3"]:hover) .placeX[data-slot="3"] .hop { animation: cheer 0.62s ease-in-out infinite; }
-@keyframes cheer { 0%, 100% { transform: scale(1.05, 0.93); } 50% { transform: translateY(-11%) scale(0.98, 1.04); } }
+/* Pointing at a mascot, or at its player's card, makes it cheer: see useCheer. */
+.cheer { position: absolute; inset: 0; transform-origin: 50% 100%; }
 
 .blink { animation: blink 4.6s steps(1) infinite; opacity: 0; }
 @keyframes blink { 0% { opacity: 0; } 95% { opacity: 1; } 98.5% { opacity: 0; } }
@@ -161,15 +170,11 @@
 .tail { transform-origin: 27% 81%; animation: wag 1.5s ease-in-out infinite alternate; }
 @keyframes wag { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
 @keyframes flutter { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
-.earLeft { transform-origin: 33% 32%; animation: twitch 6.4s infinite; }
-.earRight { transform-origin: 65% 34%; animation: twitch 7.9s 1.4s infinite reverse; }
-@keyframes twitch { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-5deg); } 92% { transform: rotate(2deg); } 95% { transform: rotate(-3deg); } }
-.mascot:hover .capeLeft,
-.mascot:hover .capeRight,
-.mascot:hover .tail { animation-duration: 0.3s; animation-delay: 0s; }
-.mascot:hover .earLeft { animation: wag 0.3s ease-in-out infinite alternate; }
-.mascot:hover .earRight { animation: wag 0.34s ease-in-out infinite alternate-reverse; }
-
+.wingLeft { transform-origin: 15% 54%; animation: flutter 1.7s ease-in-out infinite alternate-reverse; }
+.wingRight { transform-origin: 71% 53%; animation: flutter 1.7s ease-in-out infinite alternate; }
+.dragonTail { transform-origin: 71% 80%; animation: flutter 2.3s -0.8s ease-in-out infinite alternate; }
+/* Swung from the hand that holds it. */
+.wand { position: absolute; top: 13.5%; left: -6.8%; width: 29.4%; max-width: none; height: auto; transform-origin: 82% 82%; animation: flutter 2.6s ease-in-out infinite alternate; }
 /* ---------- players ---------- */
 
 .players { z-index: 6; margin: 0; padding: 0; list-style: none; }
@@ -357,10 +362,10 @@
 /* ---------- full podium ---------- */
 
 @container sky (min-width: 600px) {
-  .placeX { --u: 0.41px; --c: 0.41px; --f: 0.275px; --plate: 150px; }
-  .placeX[data-slot="1"] { --x: 50.1cqw; --y: 251px; --f: 0.335px; }
-  .placeX[data-slot="2"] { --x: 20.6cqw; --y: 273px; }
-  .placeX[data-slot="3"] { --x: 79.8cqw; --y: 281px; }
+  .placeX { --u: 0.355px; --c: 0.41px; --f: 0.275px; --plate: 150px; }
+  .placeX[data-slot="1"] { --x: 50.1cqw; --y: 251px; --f: 0.335px; --lift: 72px; }
+  .placeX[data-slot="2"] { --x: 20.6cqw; --y: 273px; --lift: 61.5px; }
+  .placeX[data-slot="3"] { --x: 79.8cqw; --y: 281px; --lift: 66px; }
 
   .nameplate { max-width: calc(100% - 24px); padding: 7px 13px 6px; }
   .name { font-size: 14.5px; }

@@ -31,6 +31,80 @@ export function useOnScreen(ref: RefObject<HTMLElement | null>) {
   return onScreen;
 }
 
+const CHEER_MS = 620;
+/** How much faster capes, tails and wings move while their owner cheers. */
+const EXCITED = 5;
+// One hop that starts and ends standing, so it can stop after any repeat without a jolt.
+const CHEER: Keyframe[] = [
+  { transform: "none", easing: "ease-out" },
+  { transform: "scale(1.06, 0.92)", offset: 0.18, easing: "ease-out" },
+  { transform: "translateY(-11%) scale(0.97, 1.05)", offset: 0.52, easing: "ease-in" },
+  { transform: "scale(1.06, 0.93)", offset: 0.82, easing: "ease-out" },
+  { transform: "none" },
+];
+
+/**
+ * Makes a mascot hop while the pointer is on it or on its player's card. When the
+ * pointer leaves, the hop in progress lands first instead of being cut off.
+ */
+export function useCheer(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const scene = ref.current;
+    if (!scene || !enabled) return;
+
+    const hops = new WeakMap<Element, Animation>();
+    let cheering: Element | null = null;
+
+    const flap = (mascot: Element, rate: number) => {
+      for (const animation of mascot.getAnimations({ subtree: true })) {
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        // updatePlaybackRate keeps each part where it is, unlike changing its duration.
+        if (target instanceof HTMLImageElement) animation.updatePlaybackRate(rate);
+      }
+    };
+
+    const cheer = (mascot: Element | null) => {
+      if (mascot === cheering) return;
+
+      if (cheering) {
+        const hop = hops.get(cheering);
+        const done = Number(hop?.currentTime ?? 0);
+        hop?.effect?.updateTiming({ iterations: Math.max(1, Math.ceil(done / CHEER_MS)) });
+        flap(cheering, 1);
+      }
+
+      cheering = mascot;
+      const body = mascot?.querySelector("[data-cheer]");
+      if (!mascot || !body) return;
+      const hop = hops.get(mascot);
+      if (hop?.playState === "running") hop.effect?.updateTiming({ iterations: Infinity });
+      else hops.set(mascot, body.animate(CHEER, { duration: CHEER_MS, iterations: Infinity }));
+      flap(mascot, EXCITED);
+    };
+
+    /** The mascot under the pointer, or the one belonging to the card under it. */
+    const mascotAt = (node: EventTarget | null) => {
+      if (!(node instanceof Element)) return null;
+      const mascot = node.closest("[data-character]");
+      if (mascot) return mascot;
+      const slot = node.closest("[data-player]")?.getAttribute("data-player");
+      // The last one is the mascot arriving, if two are trading places.
+      return slot ? (Array.from(scene.querySelectorAll(`[data-slot="${slot}"] [data-character]`)).at(-1) ?? null) : null;
+    };
+
+    const onOver = (e: PointerEvent) => cheer(mascotAt(e.target));
+    const onLeave = () => cheer(null);
+
+    scene.addEventListener("pointerover", onOver);
+    scene.addEventListener("pointerleave", onLeave);
+    return () => {
+      cheer(null);
+      scene.removeEventListener("pointerover", onOver);
+      scene.removeEventListener("pointerleave", onLeave);
+    };
+  }, [ref, enabled]);
+}
+
 /**
  * Eases every `[data-depth]` layer toward the pointer, further for nearer layers.
  * Writes styles directly and stops its loop once the layers have settled.
